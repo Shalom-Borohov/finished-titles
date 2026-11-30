@@ -5,6 +5,7 @@ export const ENTRY_COPY = {
   save: 'שמירה',
   searchTitle: 'חיפוש כותר',
   searchPlaceholder: 'שם של סרט, סדרה, ספר, משחק…',
+  searchTypes: 'חיפוש לפי סוג',
   manualEntry: 'לא מצאתי, הוספה ידנית',
   manualEntryWhenSearchIsDown: 'הוספה ידנית',
   alreadyListed: 'כבר ברשימה',

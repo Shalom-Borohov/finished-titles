@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { Poster } from '../../components/Poster'
 import { SheetHeader } from '../../components/SheetHeader'
 import { COMMON_COPY } from '../../copy/common'
-import { MEDIA_TYPE_SINGULAR_LABELS } from '../../copy/labels'
+import { MEDIA_TYPE_LABELS, MEDIA_TYPE_SINGULAR_LABELS } from '../../copy/labels'
 import { useAllEntries } from '../../data/hooks'
-import { findExisting, type TypeFilter } from '../../domain/entries'
-import type { Entry } from '../../domain/types'
+import { ALL_TYPES, findExisting, type SearchTypeFilter, type TypeFilter } from '../../domain/entries'
+import { type Entry, isSearchableType, SEARCHABLE_TYPES } from '../../domain/types'
 import type { SearchResponse, SearchResult } from '../../search/client'
 import { resultKey } from '../../search/pages'
 import { ENTRY_COPY } from './copy'
@@ -15,6 +15,8 @@ import { type SearchState, useTitleSearch } from './useTitleSearch'
 import './searchStep.css'
 
 const MAXIMUM_QUERY_LENGTH = 100
+
+const SEARCH_TYPE_PILLS = [ALL_TYPES, ...SEARCHABLE_TYPES] as const
 
 const resultMeta = ({ type, year }: SearchResult) =>
   [MEDIA_TYPE_SINGULAR_LABELS[type], ...(year ? [year] : [])].join(COMMON_COPY.separator)
@@ -50,13 +52,17 @@ type SearchStepProps = {
   listType: TypeFilter
   onPickResult: (result: SearchResult) => void
   onOpenExisting: (entry: Entry) => void
-  onManualEntry: (typedTitle: string) => void
+  onManualEntry: (typedTitle: string, type: TypeFilter) => void
   onClose: () => void
 }
 
 export function SearchStep({ listType, onPickResult, onOpenExisting, onManualEntry, onClose }: SearchStepProps) {
   const [query, setQuery] = useState('')
-  const { search, loadMore, retryLoadMore } = useTitleSearch(query, listType)
+
+  const [searchType, setSearchType] = useState<SearchTypeFilter>(isSearchableType(listType) ? listType : ALL_TYPES)
+
+  const leadType = searchType === ALL_TYPES ? listType : searchType
+  const { search, loadMore, retryLoadMore } = useTitleSearch(query, searchType, leadType)
   const entries = useAllEntries()
 
   return (
@@ -77,7 +83,21 @@ export function SearchStep({ listType, onPickResult, onOpenExisting, onManualEnt
             />
           </label>
 
-          <button type="button" className="manual-entry" onClick={() => onManualEntry(query.trim())}>
+          <div className="search-type-pills" role="group" aria-label={ENTRY_COPY.searchTypes}>
+            {SEARCH_TYPE_PILLS.map((type) => (
+              <button
+                key={type}
+                type="button"
+                className="pill"
+                aria-pressed={searchType === type}
+                onClick={() => setSearchType(type)}
+              >
+                {type === ALL_TYPES ? COMMON_COPY.all : MEDIA_TYPE_LABELS[type]}
+              </button>
+            ))}
+          </div>
+
+          <button type="button" className="manual-entry" onClick={() => onManualEntry(query.trim(), leadType)}>
             {isSearchDown(search) ? ENTRY_COPY.manualEntryWhenSearchIsDown : ENTRY_COPY.manualEntry}
           </button>
 

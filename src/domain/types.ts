@@ -32,6 +32,8 @@ const SHOW_TYPES: readonly MediaType[] = ['anime', 'series']
 
 export const SEARCHABLE_TYPES = ['anime', 'series', 'movie', 'book', 'game'] as const
 
+export type SearchableType = (typeof SEARCHABLE_TYPES)[number]
+
 export const STATUSES = ['finished', 'stopped', 'ongoing'] as const
 
 export type Status = (typeof STATUSES)[number]
@@ -115,4 +117,5 @@ export const statusesFor = (type: MediaType) => (isGameType(type) ? STATUSES : S
 export const fittingStatus = (type: MediaType, status: Status) =>
   statusesFor(type).includes(status) ? status : FALLBACK_STATUS
 
-export const isSearchableType = (type: MediaType) => SEARCHABLE_TYPES.some((searchable) => searchable === type)
+export const isSearchableType = (type: string): type is SearchableType =>
+  SEARCHABLE_TYPES.some((searchable) => searchable === type)

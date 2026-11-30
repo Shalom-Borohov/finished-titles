@@ -17,5 +17,6 @@ export const COMMON_COPY = {
   newVersionReady: 'גרסה חדשה זמינה',
   update: 'עדכון',
   separator: ' · ',
+  all: 'הכל',
   titleCount: (count: number) => (count === 1 ? 'כותר אחד' : `${count} כותרים`),
 } as const

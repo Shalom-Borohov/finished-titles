@@ -1,12 +1,14 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { pressButton, searchFor, typeQuery } from '../helpers/addFlow'
+import { pickSearchType, pressButton, searchFor, typeQuery } from '../helpers/addFlow'
 import { resetDb } from '../helpers/db'
 import { hideEndOfResults, revealEndOfResults, stubIntersectionObserver } from '../helpers/intersection'
 import { expectInOrder } from '../helpers/ionic'
 import { renderAt } from '../helpers/renderAt'
 import {
   DUNE,
+  DUNE_MESSIAH,
+  DUNE_PART_TWO,
   failingOnce,
   holdingPage,
   pagesReply,
@@ -14,13 +16,10 @@ import {
   type SearchReply,
   searchCalls,
   SEVERANCE,
+  settle,
   stubSearchPages,
   stubSearchResults,
 } from '../helpers/searchService'
-
-const DUNE_PART_TWO = { source: 'tmdb', sourceId: 'movie/693134', title: 'Dune: Part Two', type: 'movie' } as const
-
-const DUNE_MESSIAH = { source: 'openlibrary', sourceId: 'OL893527W', title: 'Dune Messiah', type: 'book' } as const
 
 const TWO_DUNE_PAGES = [{ results: [DUNE], hasMore: true }, { results: [DUNE_PART_TWO] }]
 
@@ -33,14 +32,10 @@ const LUMON_HANDBOOK = {
 
 const TWO_SEVERANCE_PAGES = [{ results: [SEVERANCE], hasMore: true }, { results: [LUMON_HANDBOOK] }]
 
-const LATE_REPLY_WAIT_MS = 50
-
 const duneOrElse =
   (duneReply: SearchReply, otherReply: SearchReply): SearchReply =>
   async (request) =>
     request.searchParams.get('q') === 'dune' ? duneReply(request) : otherReply(request)
-
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, LATE_REPLY_WAIT_MS)))
 
 const HALO_PAGE = [
   { source: 'tmdb', sourceId: 'tv/52814', title: 'Halo', type: 'series' },
@@ -266,10 +261,20 @@ describe('loading more search results', () => {
     expect(screen.getByPlaceholderText('שם של סרט, סדרה, ספר, משחק…')).toBeVisible()
   })
 
-  it('shows games first when searching from the games list, then the rest mixed by rank', async () => {
+  it('shows only games when searching from the games list', async () => {
     stubSearchResults(HALO_PAGE)
     renderAt('/tabs/home/game')
     await searchFor('halo')
+
+    await expectInOrder(['Halo: Combat Evolved', 'Halo 2'])
+    expect(screen.queryByText('Halo')).not.toBeInTheDocument()
+  })
+
+  it('shows games first when every type is picked from the games list, then the rest mixed by rank', async () => {
+    stubSearchResults(HALO_PAGE)
+    renderAt('/tabs/home/game')
+    await searchFor('halo')
+    await pickSearchType('הכל')
 
     await expectInOrder(['Halo: Combat Evolved', 'Halo 2', 'Halo', 'Halo: The Fall of Reach', 'Halo Legends'])
   })

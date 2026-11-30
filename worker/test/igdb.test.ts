@@ -1,18 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Env, SearchResponse } from '../src/types'
+import type { Env } from '../src/types'
 import { PAGE_SIZE } from '../src/upstream'
 import {
-  APP_ORIGIN,
   BASE_ENV,
   emptyOpenLibraryReply,
+  freshSearcher,
   IGDB_HOST,
   igdbGames,
   OPEN_LIBRARY_HOST,
   requestTo,
-  searchPath,
   stubUpstreams,
   TWITCH_HOST,
-  WORKER_URL,
 } from './helpers/worker'
 
 const FIRST_TOKEN = 'first-token'
@@ -51,19 +49,6 @@ function requestsTo(recorded: ReturnType<typeof stubUpstreams>, hostname: string
   return recorded.filter(({ url }) => url.hostname === hostname)
 }
 
-async function freshSearcher(env: Env = IGDB_ENV) {
-  const { default: worker } = await import('../src/index')
-
-  return async (query: string, page?: number) => {
-    const response = await worker.fetch(
-      new Request(`${WORKER_URL}${searchPath(query, page)}`, { headers: { Origin: APP_ORIGIN } }),
-      env,
-    )
-
-    return response.json<SearchResponse>()
-  }
-}
-
 describe('IGDB search', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -74,7 +59,7 @@ describe('IGDB search', () => {
       { id: 1942, name: 'The Witcher 3', cover: { id: 9, image_id: 'co1wyy' }, first_release_date: UTC_START_OF_2010 },
     ])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('witcher')
 
     expect(body.results).toStrictEqual([
@@ -92,7 +77,7 @@ describe('IGDB search', () => {
   it('reads the year in UTC at the very end of a year', async () => {
     stubIgdbGames([{ id: 1, name: 'Late release', first_release_date: UTC_START_OF_2010 - 1 }])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('late')
 
     expect(body.results[0].year).toBe(2009)
@@ -101,7 +86,7 @@ describe('IGDB search', () => {
   it('omits the year and poster when the game has neither', async () => {
     stubIgdbGames([{ id: 2, name: 'Unreleased' }])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('unreleased')
 
     expect(body.results).toStrictEqual([{ source: 'igdb', sourceId: '2', title: 'Unreleased', type: 'game' }])
@@ -110,7 +95,7 @@ describe('IGDB search', () => {
   it('drops games with no name and keeps the rest of the page', async () => {
     stubIgdbGames([{ id: 100 }, { id: 101, name: '' }, ...igdbGames(6)])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('game')
 
     expect(body.results.map((result) => result.sourceId)).toEqual(['1', '2', '3', '4', '5', '6'])
@@ -125,7 +110,7 @@ describe('IGDB search', () => {
 
     stubIgdbGames(games)
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('game')
 
     expect(body.hasMore).toBe(hasMore)
@@ -134,7 +119,7 @@ describe('IGDB search', () => {
   it('asks Twitch for a client-credentials token', async () => {
     const requests = stubIgdbGames([])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     await search('zelda')
 
     const tokenRequest = requestTo(requests, TWITCH_HOST)
@@ -151,7 +136,7 @@ describe('IGDB search', () => {
   it('sends the agreed search request, leaving out editions of a game', async () => {
     const requests = stubIgdbGames([])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     await search('zelda')
 
     const gamesRequest = requestTo(requests, IGDB_HOST)
@@ -169,7 +154,7 @@ describe('IGDB search', () => {
     const page = 3
     const requests = stubIgdbGames([])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     await search('zelda', page)
 
     expect(requestTo(requests, IGDB_HOST).body).toContain(`limit ${PAGE_SIZE}; offset ${(page - 1) * PAGE_SIZE};`)
@@ -183,7 +168,7 @@ describe('IGDB search', () => {
   ])('escapes %s so the query cannot add IGDB clauses', async (_description, query, escaped) => {
     const requests = stubIgdbGames([])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     await search(query)
 
     expect(requestTo(requests, IGDB_HOST).body).toBe(
@@ -194,7 +179,7 @@ describe('IGDB search', () => {
   it('reuses the token across searches', async () => {
     const requests = stubIgdbGames([])
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     await search('first')
     await search('second')
 
@@ -214,7 +199,7 @@ describe('IGDB search', () => {
       [OPEN_LIBRARY_HOST]: emptyOpenLibraryReply,
     })
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('retried')
 
     await search('afterwards')
@@ -232,7 +217,7 @@ describe('IGDB search', () => {
   it('is unavailable after a second 401, without retrying again', async () => {
     const requests = stubIgdb(unauthorized)
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('zelda')
 
     expect(body.unavailable).toContain('igdb')
@@ -263,7 +248,7 @@ describe('IGDB search', () => {
   ])('is unavailable when Twitch returns %s', async (_description, twitchReply) => {
     const requests = stubIgdb(() => Response.json([]), twitchReply)
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('zelda')
 
     expect(body.unavailable).toContain('igdb')
@@ -278,7 +263,7 @@ describe('IGDB search', () => {
   ])('is unavailable, with no token refresh, when IGDB returns %s', async (_description, igdbReply) => {
     const requests = stubIgdb(igdbReply)
 
-    const search = await freshSearcher()
+    const search = await freshSearcher(IGDB_ENV)
     const body = await search('zelda')
 
     expect(body.unavailable).toContain('igdb')

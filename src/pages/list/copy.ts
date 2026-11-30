@@ -3,7 +3,6 @@ export const LIST_COPY = {
   backHome: 'חזרה לבית',
   search: 'חיפוש',
   statusFilter: 'סינון לפי מצב',
-  all: 'הכל',
   finished: (count: number) => `סיימתי ${count}`,
   stopped: (count: number) => `עצרתי ${count}`,
   ongoing: (count: number) => `ממשיך ${count}`,
