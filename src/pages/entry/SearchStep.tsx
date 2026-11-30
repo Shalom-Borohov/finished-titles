@@ -25,7 +25,10 @@ const isSearchDown = (search: SearchState) =>
   search.phase === 'failed' ||
   (search.phase === 'done' && !search.hasMore && search.results.length === 0 && search.unavailable.length > 0)
 
-function pageMessage({ results, unavailable, hasMore }: SearchResponse) {
+const noResultsMessage = (searchType: SearchTypeFilter) =>
+  searchType === ALL_TYPES ? ENTRY_COPY.noResults : ENTRY_COPY.noResultsOfType[searchType]
+
+function pageMessage({ results, unavailable, hasMore }: SearchResponse, searchType: SearchTypeFilter) {
   const hasResults = results.length > 0
   const isMissingSources = unavailable.length > 0
 
@@ -33,10 +36,10 @@ function pageMessage({ results, unavailable, hasMore }: SearchResponse) {
     return isMissingSources ? ENTRY_COPY.sourcesMissing : undefined
   }
 
-  return isMissingSources ? ENTRY_COPY.searchUnavailable : ENTRY_COPY.noResults
+  return isMissingSources ? ENTRY_COPY.searchUnavailable : noResultsMessage(searchType)
 }
 
-function searchMessage(search: SearchState) {
+function searchMessage(search: SearchState, searchType: SearchTypeFilter) {
   if (search.phase === 'searching') {
     return ENTRY_COPY.searching
   }
@@ -45,7 +48,7 @@ function searchMessage(search: SearchState) {
     return ENTRY_COPY.searchUnavailable
   }
 
-  return search.phase === 'done' ? pageMessage(search) : undefined
+  return search.phase === 'done' ? pageMessage(search, searchType) : undefined
 }
 
 type SearchStepProps = {
@@ -102,7 +105,7 @@ export function SearchStep({ listType, onPickResult, onOpenExisting, onManualEnt
           </button>
 
           <p className="search-status" role="status">
-            {searchMessage(search)}
+            {searchMessage(search, searchType)}
           </p>
 
           {search.phase === 'done' &&
