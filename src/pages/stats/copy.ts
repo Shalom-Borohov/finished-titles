@@ -5,6 +5,10 @@ const HOURS_FORMAT = new Intl.NumberFormat('he-IL')
 
 const hoursText = (hours: number) => (hours === 1 ? 'שעה אחת' : `${HOURS_FORMAT.format(hours)} שעות`)
 
+const STARTS_WITH_DIGIT = /^\d/
+
+const withAnd = (part: string) => (STARTS_WITH_DIGIT.test(part) ? `ו-${part}` : `ו${part}`)
+
 export const STATS_COPY = {
   summary: ({ total, finished, stopped, ongoing }: LibraryStats) =>
     [
@@ -26,6 +30,8 @@ export const STATS_COPY = {
       ...(undatedCount ? [`${COMMON_COPY.titleCount(undatedCount)} בלי תאריך`] : []),
     ]
 
-    return `לא בגרף: ${parts.join(' ו')}`
+    const joined = parts.map((part, index) => (index === 0 ? part : withAnd(part))).join(' ')
+
+    return `לא בגרף: ${joined}`
   },
 } as const

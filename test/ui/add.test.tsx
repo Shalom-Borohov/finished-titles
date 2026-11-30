@@ -419,9 +419,41 @@ describe('adding a title', () => {
     await searchFor('emma')
     await pressButton('לא מצאתי, הוספה ידנית')
 
-    expect(await screen.findByText('כותר בשם הזה כבר ברשימה')).toBeVisible()
+    await waitFor(() => expect(screen.getByText('כותר בשם הזה כבר ברשימה')).toBeVisible())
     expect(await saveButton()).toHaveProperty('disabled', false)
     await expectInOrder(['כותר בשם הזה כבר ברשימה', 'ז׳אנרים'])
+  })
+
+  it('keeps the duplicate warning in place but hidden once the title stops matching, so it can slide shut', async () => {
+    await db.entries.add(entry({ title: 'Emma', type: 'book' }))
+    stubSearchResults([])
+    renderAt('/tabs/home/book')
+    await searchFor('emma')
+    await pressButton('לא מצאתי, הוספה ידנית')
+    await waitFor(() => expect(screen.getByText('כותר בשם הזה כבר ברשימה')).toBeVisible())
+
+    fireEvent.change(screen.getByLabelText('שם'), { target: { value: 'Emma Woodhouse' } })
+
+    expect(screen.getByText('כותר בשם הזה כבר ברשימה')).not.toBeVisible()
+    expect(screen.getByRole('button', { name: 'פתיחת הכותר' })).not.toBeVisible()
+  })
+
+  it('slides the duplicate warning only after the title is edited, not when the form opens on a match', async () => {
+    await db.entries.add(entry({ title: 'Emma', type: 'book' }))
+    stubSearchResults([])
+    renderAt('/tabs/home/book')
+    await searchFor('emma')
+    await pressButton('לא מצאתי, הוספה ידנית')
+
+    await waitFor(() => expect(screen.getByText('כותר בשם הזה כבר ברשימה')).toBeVisible())
+
+    const warning = screen.getByText('כותר בשם הזה כבר ברשימה').closest('.duplicate-hint')
+
+    expect(warning).not.toHaveAttribute('data-animated')
+
+    fireEvent.change(screen.getByLabelText('שם'), { target: { value: 'Emma Woodhouse' } })
+
+    expect(warning).toHaveAttribute('data-animated')
   })
 
   it('says when search is unavailable and still allows manual entry', async () => {

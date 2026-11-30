@@ -39,16 +39,20 @@
   font-size: 0.9375rem;
 }
 
+.tmdb-fill-count {
+  font-variant-numeric: tabular-nums;
+}
+
 .tmdb-fill-track {
   height: 10px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--app-radius-pill);
   background: var(--app-ground);
 }
 
 .tmdb-fill-bar {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--app-radius-pill);
   background: var(--app-accent);
   transition: width 0.2s linear;
 }

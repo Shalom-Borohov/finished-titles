@@ -14,7 +14,7 @@ type FillProgress = { done: number; total: number }
 function FillProgressBar({ done, total }: FillProgress) {
   return (
     <div className="tmdb-fill-progress">
-      <span>{SETTINGS_COPY.filling(done, total)}</span>
+      <span className="tmdb-fill-count">{SETTINGS_COPY.filling(done, total)}</span>
       <div
         className="tmdb-fill-track"
         role="progressbar"

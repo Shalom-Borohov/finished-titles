@@ -37,6 +37,7 @@
   --app-radius-panel: 26px;
   --app-radius-card: 20px;
   --app-radius-poster: 18px;
+  --app-radius-small: 12px;
   --app-radius-pill: 999px;
 
   --app-tab-bar-height: 60px;
@@ -50,7 +51,11 @@ body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  font-variant-numeric: tabular-nums;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 input,
