@@ -1,4 +1,4 @@
-import type { Status } from '../../domain/types'
+import type { SearchableType, Status } from '../../domain/types'
 
 export const ENTRY_COPY = {
   editTitle: 'עריכת כותר',
@@ -12,6 +12,13 @@ export const ENTRY_COPY = {
   searchUnavailable: 'החיפוש לא זמין כרגע. אפשר להוסיף ידנית.',
   sourcesMissing: 'חלק ממקורות החיפוש לא זמינים כרגע',
   noResults: 'לא נמצאו תוצאות',
+  noResultsOfType: {
+    anime: 'לא נמצאה אנימה',
+    series: 'לא נמצאו סדרות',
+    movie: 'לא נמצאו סרטים',
+    book: 'לא נמצאו ספרים',
+    game: 'לא נמצאו משחקים',
+  } satisfies Record<SearchableType, string>,
   searching: 'חיפוש…',
   loadingMore: 'טוען עוד…',
   loadMoreFailed: 'לא הצלחנו לטעון עוד',

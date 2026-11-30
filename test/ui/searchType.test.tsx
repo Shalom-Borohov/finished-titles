@@ -1,6 +1,15 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openAdd, pickSearchType, pressButton, searchFor, searchTypePill, searchTypePills } from '../helpers/addFlow'
+import {
+  openAdd,
+  pickSearchType,
+  pressButton,
+  searchFor,
+  searchStatus,
+  searchTypePill,
+  searchTypePills,
+  typeQuery,
+} from '../helpers/addFlow'
 import { resetDb } from '../helpers/db'
 import { revealEndOfResults, stubIntersectionObserver } from '../helpers/intersection'
 import { expectInOrder } from '../helpers/ionic'
@@ -123,6 +132,62 @@ describe('picking a type to search', () => {
       `${SEARCH_URL}/search?q=dune&page=1&type=movie`,
       `${SEARCH_URL}/search?q=dune&page=2&type=movie`,
     ])
+  })
+
+  it.each([
+    ['אנימה', 'לא נמצאה אנימה'],
+    ['סדרות', 'לא נמצאו סדרות'],
+    ['סרטים', 'לא נמצאו סרטים'],
+    ['ספרים', 'לא נמצאו ספרים'],
+    ['משחקים', 'לא נמצאו משחקים'],
+  ])('names the picked type %s when the search finds nothing', async (pill, message) => {
+    stubSearchResults([])
+    renderAt('/tabs/home')
+    await openAdd()
+    await pickSearchType(pill)
+    await typeQuery('zzzz')
+
+    const status = await searchStatus()
+
+    await waitFor(() => expect(status).toHaveTextContent(message))
+  })
+
+  it('names the type of the list it was opened from when the search finds nothing', async () => {
+    stubSearchResults([])
+    renderAt('/tabs/home/movie')
+    await searchFor('zzzz')
+
+    const status = await searchStatus()
+
+    await waitFor(() => expect(status).toHaveTextContent('לא נמצאו סרטים'))
+  })
+
+  it('names the picked type only once no more pages are on their way', async () => {
+    const fetchStub = stubSearchPages(pagesReply([{ results: [], hasMore: true }, { results: [] }]))
+
+    renderAt('/tabs/home/movie')
+    await searchFor('dune')
+    await waitFor(() => expect(searchCalls(fetchStub)).toHaveLength(1))
+    await settle()
+
+    expect(screen.queryByText(/לא נמצאו/)).not.toBeInTheDocument()
+
+    await revealEndOfResults()
+
+    expect(await screen.findByText('לא נמצאו סרטים')).toBeVisible()
+  })
+
+  it('says search is unavailable, not that no type was found, when the picked type source fails', async () => {
+    stubSearchResults([], { unavailable: ['tmdb'] })
+    renderAt('/tabs/home')
+    await openAdd()
+    await pickSearchType('סרטים')
+    await typeQuery('zzzz')
+
+    const status = await searchStatus()
+
+    await waitFor(() => expect(status).toHaveTextContent('החיפוש לא זמין כרגע. אפשר להוסיף ידנית.'))
+    expect(status).not.toHaveTextContent('לא נמצאו סרטים')
   })
 
   it('starts a manual entry with the picked type', async () => {
