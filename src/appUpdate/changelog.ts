@@ -2,6 +2,11 @@ import type { Release } from './releases'
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.4.0',
+    features: ['בחיפוש אפשר לבחור מה מחפשים: אנימה, סדרות, סרטים, ספרים או משחקים'],
+    fixes: [],
+  },
+  {
     version: '1.3.0',
     features: ['התאריך ומספר העונות בטופס נבדקים מול שנת היציאה, שנת הסיום ומספר העונות שיצאו'],
     fixes: [],

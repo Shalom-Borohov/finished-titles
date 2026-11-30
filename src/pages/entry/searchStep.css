@@ -7,6 +7,20 @@
   outline: 0;
 }
 
+.search-type-pills {
+  display: flex;
+  gap: 6px;
+  margin-inline: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.search-type-pills .pill {
+  min-width: 44px;
+  padding-inline: 7px;
+}
+
 .search-status {
   margin: 0;
   color: var(--app-ink-soft);

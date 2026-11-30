@@ -1,6 +1,6 @@
-import type { TypeFilter } from '../domain/entries'
+import type { SearchTypeFilter, TypeFilter } from '../domain/entries'
 import type { SearchResponse, SearchResult } from './client'
-import { orderSearchPage } from './order'
+import { matchesSearchType, orderSearchPage } from './order'
 
 export type MoreStatus = 'idle' | 'loading' | 'failed'
 
@@ -26,11 +26,13 @@ export function appendPage(
   earlier: LoadedPages,
   response: SearchResponse,
   page: number,
-  listType: TypeFilter,
+  searchType: SearchTypeFilter,
+  leadType: TypeFilter,
 ): LoadedPages {
   const shownKeys = new Set(earlier.results.map(resultKey))
+  const ofSearchType = response.results.filter((result) => matchesSearchType(result, searchType))
 
-  const newResults = orderSearchPage(response.results, listType).filter((result) => {
+  const newResults = orderSearchPage(ofSearchType, leadType).filter((result) => {
     const key = resultKey(result)
     const isNew = !shownKeys.has(key)
 

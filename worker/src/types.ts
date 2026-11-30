@@ -1,10 +1,14 @@
 type SourceName ='tmdb' | 'openlibrary' | 'igdb'
 
+export const SEARCH_TYPES = ['anime', 'series', 'movie', 'book', 'game'] as const
+
+export type SearchType = (typeof SEARCH_TYPES)[number]
+
 export type SearchResult = {
   source: SourceName
   sourceId: string
   title: string
-  type: 'anime' | 'series' | 'movie' | 'book' | 'game'
+  type: SearchType
   year?: number
   posterUrl?: string
   genreIds?: number[]
@@ -13,6 +17,11 @@ export type SearchResult = {
 export type SourcePage = {
   results: SearchResult[]
   hasMore: boolean
+}
+
+export type Source = {
+  name: SourceName
+  search: (query: string, page: number, env: Env) => Promise<SourcePage>
 }
 
 export type SearchResponse = {

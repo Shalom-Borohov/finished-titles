@@ -19,6 +19,12 @@ export async function searchStatus() {
   return within(sheet).getByRole('status')
 }
 
+export const searchTypePills = async () => within(await screen.findByRole('group', { name: 'חיפוש לפי סוג' }))
+
+export const searchTypePill = async (name: string) => (await searchTypePills()).getByRole('button', { name })
+
+export const pickSearchType = async (name: string) => fireEvent.click(await searchTypePill(name))
+
 export async function searchFor(query: string) {
   await openAdd()
   await typeQuery(query)

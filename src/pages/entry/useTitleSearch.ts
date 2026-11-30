@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { TypeFilter } from '../../domain/entries'
+import type { SearchTypeFilter, TypeFilter } from '../../domain/entries'
 import { searchTitles } from '../../search/client'
 import { appendPage, type LoadedPages, type MoreStatus, NO_PAGES } from '../../search/pages'
 
@@ -13,20 +13,28 @@ type SearchOutcome = { phase: 'failed' } | ({ phase: 'done' } & LoadedPages)
 
 export type SearchState = { phase: 'idle' } | { phase: 'searching' } | SearchOutcome
 
-type Settled = { query: string; signal: AbortSignal; outcome: SearchOutcome }
+type Settled = { query: string; searchType: SearchTypeFilter; signal: AbortSignal; outcome: SearchOutcome }
 
-const isShowing = (settled: Settled | undefined, query: string): settled is Settled =>
-  settled?.query === query && !settled.signal.aborted
+const isShowing = (
+  settled: Settled | undefined,
+  query: string,
+  searchType: SearchTypeFilter,
+): settled is Settled => settled?.query === query && settled.searchType === searchType && !settled.signal.aborted
 
-function searchState(settled: Settled | undefined, trimmedQuery: string, isSearchable: boolean): SearchState {
+function searchState(
+  settled: Settled | undefined,
+  trimmedQuery: string,
+  searchType: SearchTypeFilter,
+  isSearchable: boolean,
+): SearchState {
   if (!isSearchable) {
     return { phase: 'idle' }
   }
 
-  return isShowing(settled, trimmedQuery) ? settled.outcome : { phase: 'searching' }
+  return isShowing(settled, trimmedQuery, searchType) ? settled.outcome : { phase: 'searching' }
 }
 
-export function useTitleSearch(query: string, listType: TypeFilter) {
+export function useTitleSearch(query: string, searchType: SearchTypeFilter, leadType: TypeFilter) {
   const [settled, setSettled] = useState<Settled>()
   const trimmedQuery = query.trim()
   const isSearchable = trimmedQuery.length >= MINIMUM_QUERY_LENGTH
@@ -39,30 +47,28 @@ export function useTitleSearch(query: string, listType: TypeFilter) {
     const controller = new AbortController()
     const { signal } = controller
 
+    const settle = (outcome: SearchOutcome) => {
+      if (!signal.aborted) {
+        setSettled({ query: trimmedQuery, searchType, signal, outcome })
+      }
+    }
+
     const timer = setTimeout(() => {
-      searchTitles(trimmedQuery, FIRST_PAGE, signal)
+      searchTitles(trimmedQuery, FIRST_PAGE, searchType, signal)
         .then((response) =>
-          setSettled({
-            query: trimmedQuery,
-            signal,
-            outcome: { phase: 'done', ...appendPage(NO_PAGES, response, FIRST_PAGE, listType) },
-          }),
+          settle({ phase: 'done', ...appendPage(NO_PAGES, response, FIRST_PAGE, searchType, leadType) }),
         )
-        .catch(() => {
-          if (!signal.aborted) {
-            setSettled({ query: trimmedQuery, signal, outcome: { phase: 'failed' } })
-          }
-        })
+        .catch(() => settle({ phase: 'failed' }))
     }, SEARCH_DELAY_MS)
 
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [trimmedQuery, isSearchable, listType])
+  }, [trimmedQuery, isSearchable, searchType, leadType])
 
   const fetchNextPage = useCallback(
-    (shownQuery: string, signal: AbortSignal, nextPage: number) => {
+    ({ query: shownQuery, searchType: shownType, signal }: Settled, nextPage: number) => {
       const update = (change: (latest: LoadedPages) => LoadedPages) =>
         setSettled((latest) =>
           latest?.signal === signal && latest.outcome.phase === 'done'
@@ -71,34 +77,34 @@ export function useTitleSearch(query: string, listType: TypeFilter) {
         )
 
       update((latest) => ({ ...latest, more: 'loading' }))
-      searchTitles(shownQuery, nextPage, signal)
-        .then((response) => update((latest) => appendPage(latest, response, nextPage, listType)))
+      searchTitles(shownQuery, nextPage, shownType, signal)
+        .then((response) => update((latest) => appendPage(latest, response, nextPage, shownType, leadType)))
         .catch(() => {
           if (!signal.aborted) {
             update((latest) => ({ ...latest, more: 'failed' }))
           }
         })
     },
-    [listType],
+    [leadType],
   )
 
   const loadFrom = useCallback(
     (expected: MoreStatus) => {
       if (
-        isShowing(settled, trimmedQuery) &&
+        isShowing(settled, trimmedQuery, searchType) &&
         settled.outcome.phase === 'done' &&
         settled.outcome.more === expected &&
         settled.outcome.hasMore
       ) {
-        fetchNextPage(settled.query, settled.signal, settled.outcome.page + 1)
+        fetchNextPage(settled, settled.outcome.page + 1)
       }
     },
-    [settled, trimmedQuery, fetchNextPage],
+    [settled, trimmedQuery, searchType, fetchNextPage],
   )
 
   const loadMore = useCallback(() => loadFrom('idle'), [loadFrom])
 
   const retryLoadMore = useCallback(() => loadFrom('failed'), [loadFrom])
 
-  return { search: searchState(settled, trimmedQuery, isSearchable), loadMore, retryLoadMore }
+  return { search: searchState(settled, trimmedQuery, searchType, isSearchable), loadMore, retryLoadMore }
 }

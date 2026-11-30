@@ -19,6 +19,7 @@ import {
   string,
   unknown,
 } from 'valibot'
+import { ALL_TYPES, type SearchTypeFilter } from '../domain/entries'
 import { isFinishDate } from '../domain/finishDate'
 import { MINIMUM_MINUTES, posterUrlSchema, SEARCH_SOURCES, SEARCHABLE_TYPES } from '../domain/types'
 
@@ -104,10 +105,16 @@ async function fetchFromSearchService(path: string, signal: AbortSignal): Promis
   return response.json()
 }
 
-export async function searchTitles(query: string, page: number, signal: AbortSignal): Promise<SearchResponse> {
+export async function searchTitles(
+  query: string,
+  page: number,
+  searchType: SearchTypeFilter,
+  signal: AbortSignal,
+): Promise<SearchResponse> {
   const path = `/search?q=${encodeURIComponent(query)}&page=${page}`
+  const typedPath = searchType === ALL_TYPES ? path : `${path}&type=${searchType}`
 
-  return parse(searchResponseSchema, await fetchFromSearchService(path, signal))
+  return parse(searchResponseSchema, await fetchFromSearchService(typedPath, signal))
 }
 
 const tmdbTitleMatch = (titleId: string) => TMDB_TITLE_ID.exec(titleId)
