@@ -41,6 +41,7 @@
   min-height: 44px;
   padding: 0 4px;
   border: 0;
+  border-radius: var(--app-radius-small);
   background: none;
   color: var(--app-ink);
   font: inherit;
@@ -113,11 +114,48 @@
 }
 
 .duplicate-hint {
+  --hint-ease: cubic-bezier(0.77, 0, 0.175, 1);
+  --hint-open: 250ms;
+  --hint-close: 190ms;
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-block-start: calc(-1 * var(--sheet-gap));
+}
+
+.duplicate-hint[hidden] {
+  display: none;
+  grid-template-rows: 0fr;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .duplicate-hint[data-animated] {
+    transition:
+      grid-template-rows var(--hint-open) var(--hint-ease),
+      display var(--hint-open) allow-discrete;
+  }
+
+  .duplicate-hint[data-animated][hidden] {
+    transition-duration: var(--hint-close);
+  }
+
+  @starting-style {
+    .duplicate-hint[data-animated] {
+      grid-template-rows: 0fr;
+    }
+  }
+}
+
+.duplicate-hint-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.duplicate-hint-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0;
+  margin: var(--sheet-gap) 0 0;
   padding: 8px 14px;
   border-radius: var(--app-radius-card);
   background: var(--app-accent-soft);
@@ -125,7 +163,7 @@
   font-size: 0.875rem;
 }
 
-.duplicate-hint button {
+.duplicate-hint-card button {
   flex: none;
   min-height: 44px;
   padding: 0 4px;

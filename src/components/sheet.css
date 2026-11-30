@@ -16,8 +16,9 @@ ion-modal ion-buttons ion-button {
 }
 
 .sheet-body {
+  --sheet-gap: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sheet-gap);
   padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
 }

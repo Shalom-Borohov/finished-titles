@@ -75,7 +75,7 @@ rounded:
   panel: "26px"
   card: "20px"
   poster: "18px"
-  poster-small: "12px"
+  small: "12px"
   bar: "5px"
   pill: "999px"
 spacing:
@@ -93,7 +93,7 @@ components:
     rounded: "{rounded.tile}"
     height: "148px"
   fan-poster:
-    rounded: "{rounded.poster-small}"
+    rounded: "{rounded.small}"
     width: "52px"
     height: "78px"
   other-row:
@@ -229,7 +229,7 @@ A tinted, cool neutral room with one violet voice and pictures supplying the res
 **Display Font:** Rubik (with -apple-system, BlinkMacSystemFont, Arial Hebrew, sans-serif)
 **Body Font:** Rubik, the same family
 
-**Character:** One soft-cornered family, self-hosted in Hebrew and Latin subsets at regular, medium and bold. Its round terminals match the room, and it holds mixed Hebrew and English on one line without a visible seam. Numerals are tabular everywhere.
+**Character:** One soft-cornered family, self-hosted in Hebrew and Latin subsets at regular, medium and bold. Its round terminals match the room, and it holds mixed Hebrew and English on one line without a visible seam. Numbers use Rubik's own proportional digits; only numbers that change while you watch (the steppers and the TMDB fill counter) are tabular, so they don't jitter. Paragraphs and list items wrap with `text-wrap: pretty`.
 
 ### Hierarchy
 - **Display** (700, 2.125rem, 1.2): Page titles, one per screen.
@@ -273,7 +273,7 @@ Small posters inside the sheet and search results carry no shadow.
 
 ## Shapes
 
-Everything the app draws has round corners, except where a surface meets the screen edge; this is the owner's stated taste and the shipped build honors it. Radius follows size: tiles are the softest (tile), then panels (panel), form cards and search results (card), posters (poster), and small posters and year bars (poster-small). Controls are full pills or circles. Rating tracks are fully rounded at 10px tall (bar).
+Everything the app draws has round corners, except where a surface meets the screen edge; this is the owner's stated taste and the shipped build honors it. Radius follows size: tiles are the softest (tile), then panels (panel), form cards and search results (card), posters (poster), and small posters, year bars and fields set inside a row (small). Controls are full pills or circles. Rating tracks are fully rounded at 10px tall (bar).
 
 The sheet's corners are square because it fills the screen. Line icons have round caps and joins, and the grid tab icon's squares are themselves rounded. Ionic's stock alert still shows its own tighter corners, off-white fill and hairline dividers; that is an unthemed default, not a pattern to copy.
 
@@ -313,12 +313,13 @@ The app icon repeats the fan in violet, so the signature starts on the Home Scre
 ### Panels and Rows
 - **Panel:** White, panel radius, no shadow, 14px by 16px padding, with a section title. Holds stats and settings.
 - **Form rows and cards:** White, card radius, flat. The identity card holds a 56px poster, the title field and the type select; the stepper row is 52px and the date row 48px.
-- **Duplicate hint:** Violet wash, card radius, deep violet text with a bold action.
+- **Duplicate hint:** Violet wash, card radius, deep violet text with a bold action. It slides open over 250ms and shut over 190ms on an ease-in-out curve, and the rows below glide with it. When the form opens on a match it is already at rest, and with reduced motion it is instant.
 
 ### Inputs / Fields
 - **Search pill:** White full pill, 46px, soft ink placeholder. The Home version is a link styled the same way.
 - **Sheet search:** The same pill with a constant 2px violet border, which replaces the focus ring.
 - **Text area:** White, card radius, two rows, no resize.
+- **Fields inside a row:** The title, type, year, date and hours fields sit borderless in a white row with small corners, so their focus ring stays round.
 - **Error:** Danger text below the group; the field itself does not change color.
 
 ### Charts

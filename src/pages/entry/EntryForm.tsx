@@ -44,6 +44,7 @@ export function EntryForm({ initial, editing, pickedTitleId, onOpenExisting, onC
   const [airedSeasons, setAiredSeasons] = useState<number>()
   const [isSaving, setIsSaving] = useState(false)
   const [showingDetails, setShowingDetails] = useState(false)
+  const [hasEditedIdentity, setHasEditedIdentity] = useState(false)
   const moreDetailsRow = useRef<HTMLButtonElement>(null)
   const [presentAlert] = useIonAlert()
   const toast = useMessageToast()
@@ -61,6 +62,10 @@ export function EntryForm({ initial, editing, pickedTitleId, onOpenExisting, onC
   const duplicate = !editing && !isSaving && hasTitle ? findExisting(entries ?? [], form) : undefined
   const detailsTitleId = tmdbTitleId(form)
   const sheetTitle = editing ? ENTRY_COPY.editTitle : COMMON_COPY.addTitle
+
+  if (!hasEditedIdentity && (form.title !== initial.title || form.type !== initial.type)) {
+    setHasEditedIdentity(true)
+  }
 
   usePickPrefill(pickedTitleId, {
     onShow: ({ seasons, endYear }) => {
@@ -128,14 +133,21 @@ export function EntryForm({ initial, editing, pickedTitleId, onOpenExisting, onC
 
             {detailsTitleId && <MoreDetailsRow ref={moreDetailsRow} onOpen={() => setShowingDetails(true)} />}
 
-            {duplicate && (
-              <p className="duplicate-hint">
-                {ENTRY_COPY.duplicateTitle}
-                <button type="button" onClick={() => onOpenExisting(duplicate)}>
-                  {ENTRY_COPY.openExisting}
-                </button>
-              </p>
-            )}
+            <div
+              className="duplicate-hint"
+              hidden={!duplicate}
+              inert={!duplicate}
+              data-animated={hasEditedIdentity || undefined}
+            >
+              <div className="duplicate-hint-clip">
+                <p className="duplicate-hint-card">
+                  {ENTRY_COPY.duplicateTitle}
+                  <button type="button" onClick={() => duplicate && onOpenExisting(duplicate)}>
+                    {ENTRY_COPY.openExisting}
+                  </button>
+                </p>
+              </div>
+            </div>
 
             <GenreField genres={form.genres} onChange={(genres) => change({ genres })} />
 

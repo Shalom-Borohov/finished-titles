@@ -108,6 +108,17 @@ describe('stats', () => {
     expect(years.getByText('לא בגרף: כותר אחד משנים קודמות וכותר אחד בלי תאריך')).toBeVisible()
   })
 
+  it('puts a hyphen between ו and a count written in digits', async () => {
+    const chartedAndOlderYears = ['2010', '2011', '2012', '2013', '2014', '2015', '2016']
+
+    await db.entries.bulkAdd([...chartedAndOlderYears.map((finishedOn) => entry({ finishedOn })), entry(), entry()])
+    renderAt('/tabs/stats')
+
+    const years = await section('לפי שנה')
+
+    expect(await years.findByText('לא בגרף: כותר אחד משנים קודמות ו-2 כותרים בלי תאריך')).toBeVisible()
+  })
+
   it('shows the rating breakdown', async () => {
     await db.entries.bulkAdd([entry({ rating: 'favorite' }), entry({ rating: 'favorite' }), entry({ rating: 'okay' })])
     renderAt('/tabs/stats')

@@ -12,7 +12,6 @@
   margin: 8px 0 0;
   color: var(--app-ink-soft);
   font-size: 0.75rem;
-  text-wrap: balance;
 }
 
 .year-chart {
@@ -46,7 +45,7 @@
 .year-bar {
   width: 100%;
   min-height: 8px;
-  border-radius: 12px;
+  border-radius: var(--app-radius-small);
   background: var(--app-accent);
 }
 
@@ -72,7 +71,6 @@
 .type-counts dd {
   margin: 0;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
   color: var(--app-accent);
   font-weight: 700;
 }
