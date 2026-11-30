@@ -1,5 +1,5 @@
-import type { TypeFilter } from '../domain/entries'
-import { SEARCH_SOURCES } from '../domain/types'
+import { ALL_TYPES, type SearchTypeFilter, type TypeFilter } from '../domain/entries'
+import { isShowType, SEARCH_SOURCES } from '../domain/types'
 import type { SearchResult } from './client'
 
 function mixByRank(results: SearchResult[]) {
@@ -16,4 +16,12 @@ export function orderSearchPage(results: SearchResult[], listType: TypeFilter): 
   const rest = results.filter(({ type }) => type !== listType)
 
   return [...ofListType, ...mixByRank(rest)]
+}
+
+export function matchesSearchType(result: SearchResult, searchType: SearchTypeFilter) {
+  if (searchType === ALL_TYPES) {
+    return true
+  }
+
+  return isShowType(searchType) ? isShowType(result.type) : result.type === searchType
 }

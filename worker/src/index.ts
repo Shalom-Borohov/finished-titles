@@ -7,6 +7,7 @@ import {
   nullable,
   nullish,
   object,
+  picklist,
   pipe,
   regex,
   safeParse,
@@ -17,10 +18,10 @@ import {
 import { corsHeaders, forbiddenResponse, isAllowedOrigin, preflightResponse } from './cors'
 import { searchIgdb } from './igdb'
 import { searchOpenLibrary } from './openLibrary'
-import { searchTmdb, TV_REFERENCE_PREFIX, tmdbSeasonFacts } from './tmdb'
+import { searchTmdb, searchTmdbMovies, searchTmdbShows, TV_REFERENCE_PREFIX, tmdbSeasonFacts } from './tmdb'
 import { tmdbTitleDetails } from './tmdbDetails'
 import { tmdbTitleMinutes } from './tmdbLength'
-import type { Env, SearchResponse } from './types'
+import { type Env, SEARCH_TYPES, type SearchResponse, type SearchType, type Source } from './types'
 
 const SEARCH_PATH = '/search'
 const SEASONS_PATH = '/seasons'
@@ -30,6 +31,7 @@ const READ_METHOD = 'GET'
 const PREFLIGHT_METHOD = 'OPTIONS'
 const QUERY_PARAMETER = 'q'
 const PAGE_PARAMETER = 'page'
+const TYPE_PARAMETER = 'type'
 const TV_PARAMETER = 'tv'
 const TITLE_PARAMETER = 'title'
 const SEASON_PARAMETER = 'season'
@@ -46,11 +48,19 @@ const BAD_REQUEST_STATUS = 400
 const NOT_FOUND_STATUS = 404
 const BAD_GATEWAY_STATUS = 502
 
-const SOURCES = [
-  { name: 'tmdb', search: searchTmdb },
-  { name: 'openlibrary', search: searchOpenLibrary },
-  { name: 'igdb', search: searchIgdb },
-] as const
+const OPEN_LIBRARY_SOURCE: Source = { name: 'openlibrary', search: searchOpenLibrary }
+const IGDB_SOURCE: Source = { name: 'igdb', search: searchIgdb }
+const TMDB_SHOWS_SOURCE: Source = { name: 'tmdb', search: searchTmdbShows }
+
+const SOURCES: readonly Source[] = [{ name: 'tmdb', search: searchTmdb }, OPEN_LIBRARY_SOURCE, IGDB_SOURCE]
+
+const SOURCES_BY_TYPE: Record<SearchType, readonly Source[]> = {
+  movie: [{ name: 'tmdb', search: searchTmdbMovies }],
+  anime: [TMDB_SHOWS_SOURCE],
+  series: [TMDB_SHOWS_SOURCE],
+  book: [OPEN_LIBRARY_SOURCE],
+  game: [IGDB_SOURCE],
+}
 
 const querySchema = pipe(string(), trim(), minLength(MIN_QUERY_LENGTH), maxLength(MAX_QUERY_LENGTH))
 
@@ -58,6 +68,8 @@ const pageSchema = nullish(
   pipe(string(), regex(DIGITS_ONLY), transform(Number), minValue(FIRST_PAGE), maxValue(MAX_PAGE)),
   String(FIRST_PAGE),
 )
+
+const typeSchema = nullish(picklist(SEARCH_TYPES))
 
 const tvIdSchema = pipe(string(), regex(DIGITS_ONLY))
 const titleSchema = pipe(string(), regex(TMDB_TITLE_REFERENCE))
@@ -81,16 +93,21 @@ function rejectAtDeadline(): Promise<never> {
   })
 }
 
-async function searchAllSources(query: string, page: number, env: Env): Promise<SearchResponse> {
+async function searchSources(
+  query: string,
+  page: number,
+  env: Env,
+  sources: readonly Source[],
+): Promise<SearchResponse> {
   const outcomes = await Promise.allSettled(
-    SOURCES.map((source) => Promise.race([source.search(query, page, env), rejectAtDeadline()])),
+    sources.map((source) => Promise.race([source.search(query, page, env), rejectAtDeadline()])),
   )
 
   const answeredPages = outcomes.flatMap((outcome) => (outcome.status === 'fulfilled' ? [outcome.value] : []))
 
   return {
     results: answeredPages.flatMap((sourcePage) => sourcePage.results),
-    unavailable: SOURCES.filter((_source, index) => outcomes[index].status === 'rejected').map((source) => source.name),
+    unavailable: sources.filter((_source, index) => outcomes[index].status === 'rejected').map((source) => source.name),
     hasMore: page < MAX_PAGE && answeredPages.some((sourcePage) => sourcePage.hasMore),
   }
 }
@@ -117,12 +134,15 @@ export default {
     if (url.pathname === SEARCH_PATH) {
       const query = safeParse(querySchema, url.searchParams.get(QUERY_PARAMETER))
       const page = safeParse(pageSchema, url.searchParams.get(PAGE_PARAMETER))
+      const type = safeParse(typeSchema, url.searchParams.get(TYPE_PARAMETER))
 
-      if (!query.success || !page.success) {
+      if (!query.success || !page.success || !type.success) {
         return new Response(null, { status: BAD_REQUEST_STATUS, headers })
       }
 
-      return Response.json(await searchAllSources(query.output, page.output, env), { headers })
+      const sources = type.output ? SOURCES_BY_TYPE[type.output] : SOURCES
+
+      return Response.json(await searchSources(query.output, page.output, env, sources), { headers })
     }
 
     if (url.pathname === SEASONS_PATH) {

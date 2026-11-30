@@ -14,6 +14,8 @@ const DEFAULT_MANUAL_TYPE: MediaType = 'movie'
 
 type SheetStep = { kind: 'search' } | { kind: 'form'; initial: EntryFormState; editing?: Entry; pickedTitleId?: string }
 
+const manualType = (type: TypeFilter) => (type === ALL_TYPES ? DEFAULT_MANUAL_TYPE : type)
+
 function formFromResult({ title, type, year, posterUrl, source, sourceId, genreIds }: SearchResult) {
   const genres = genreIds && genresFromTmdb(genreIds)
 
@@ -23,7 +25,7 @@ function formFromResult({ title, type, year, posterUrl, source, sourceId, genreI
 export function useEntrySheet(listType: TypeFilter) {
   const [step, setStep] = useState<SheetStep>({ kind: 'search' })
   const [isOpen, setIsOpen] = useState(false)
-  const defaultType = listType === ALL_TYPES ? DEFAULT_MANUAL_TYPE : listType
+  const defaultType = manualType(listType)
   const close = () => setIsOpen(false)
 
   function show(next: SheetStep) {
@@ -31,8 +33,8 @@ export function useEntrySheet(listType: TypeFilter) {
     setIsOpen(true)
   }
 
-  const openManual = (title: string) =>
-    show({ kind: 'form', initial: formFromDraft({ title, type: defaultType, status: 'finished' }, todayIso()) })
+  const openManual = (title: string, type: TypeFilter) =>
+    show({ kind: 'form', initial: formFromDraft({ title, type: manualType(type), status: 'finished' }, todayIso()) })
 
   const openEdit = (entry: Entry) => show({ kind: 'form', initial: formFromEntry(entry, todayIso()), editing: entry })
 
@@ -46,7 +48,7 @@ export function useEntrySheet(listType: TypeFilter) {
       return
     }
 
-    openManual('')
+    openManual('', listType)
   }
 
   const sheet = (

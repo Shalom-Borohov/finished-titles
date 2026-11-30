@@ -3,7 +3,9 @@ import type { Env, SearchResult, SourcePage } from './types'
 import { isUsableTitle, parseUpstreamJson } from './upstream'
 
 export const TMDB_URL = 'https://api.themoviedb.org/3'
-const SEARCH_URL = `${TMDB_URL}/search/multi`
+const MULTI_SEARCH_PATH = 'search/multi'
+const MOVIE_SEARCH_PATH = 'search/movie'
+const TV_SEARCH_PATH = 'search/tv'
 const TV_URL = `${TMDB_URL}/tv`
 export const TV_REFERENCE_PREFIX = 'tv/'
 const POSTER_URL = 'https://image.tmdb.org/t/p/w342'
@@ -20,7 +22,7 @@ const FIXED_SEARCH_PARAMS = { include_adult: 'false', language: 'en-US' }
 
 const entrySchema = object({
   id: number(),
-  media_type: string(),
+  media_type: nullish(string()),
   title: nullish(string()),
   name: nullish(string()),
   release_date: nullish(string()),
@@ -45,8 +47,10 @@ type SeasonFacts = { seasons: number; endYear?: number }
 
 type TmdbEntry = InferOutput<typeof entrySchema>
 
-function isMovieOrTv(entry: TmdbEntry) {
-  return entry.media_type === MOVIE_MEDIA_TYPE || entry.media_type === TV_MEDIA_TYPE
+type TmdbMediaKind = typeof MOVIE_MEDIA_TYPE | typeof TV_MEDIA_TYPE
+
+function isMovieOrTv(kind: string | null | undefined): kind is TmdbMediaKind {
+  return kind === MOVIE_MEDIA_TYPE || kind === TV_MEDIA_TYPE
 }
 
 function tvType(entry: TmdbEntry): SearchResult['type'] {
@@ -74,8 +78,8 @@ function hasAiredRegularSeason(season: TmdbSeason, today: string) {
   return season.season_number >= FIRST_REGULAR_SEASON && isFullDate(season.air_date) && season.air_date <= today
 }
 
-function toSearchResults(entry: TmdbEntry): SearchResult[] {
-  const isMovie = entry.media_type === MOVIE_MEDIA_TYPE
+function toSearchResults(entry: TmdbEntry, kind: TmdbMediaKind): SearchResult[] {
+  const isMovie = kind === MOVIE_MEDIA_TYPE
   const title = isMovie ? entry.title : entry.name
   const date = isMovie ? entry.release_date : entry.first_air_date
 
@@ -86,7 +90,7 @@ function toSearchResults(entry: TmdbEntry): SearchResult[] {
   return [
     {
       source: 'tmdb',
-      sourceId: `${entry.media_type}/${entry.id}`,
+      sourceId: `${kind}/${entry.id}`,
       title,
       type: isMovie ? 'movie' : tvType(entry),
       year: yearOf(date),
@@ -112,16 +116,40 @@ export async function tmdbJson<Output>(path: string, headers: HeadersInit, schem
   return parseUpstreamJson(await fetch(`${TMDB_URL}/${path}`, { headers }), schema)
 }
 
-export async function searchTmdb(query: string, page: number, env: Env): Promise<SourcePage> {
+function entryResults(entry: TmdbEntry, stampedKind?: TmdbMediaKind): SearchResult[] {
+  const kind = entry.media_type ?? stampedKind
+
+  return isMovieOrTv(kind) ? toSearchResults(entry, kind) : []
+}
+
+async function searchTmdbAt(
+  path: string,
+  query: string,
+  page: number,
+  env: Env,
+  stampedKind?: TmdbMediaKind,
+): Promise<SourcePage> {
   const headers = authorizedHeaders(env)
-  const url = new URL(SEARCH_URL)
+  const url = new URL(`${TMDB_URL}/${path}`)
 
   url.search = new URLSearchParams({ query, ...FIXED_SEARCH_PARAMS, page: String(page) }).toString()
 
   const response = await fetch(url, { headers })
   const { results, total_pages: totalPages } = await parseUpstreamJson(response, responseSchema)
 
-  return { results: results.filter(isMovieOrTv).flatMap(toSearchResults), hasMore: page < totalPages }
+  return { results: results.flatMap((entry) => entryResults(entry, stampedKind)), hasMore: page < totalPages }
+}
+
+export function searchTmdb(query: string, page: number, env: Env): Promise<SourcePage> {
+  return searchTmdbAt(MULTI_SEARCH_PATH, query, page, env)
+}
+
+export function searchTmdbMovies(query: string, page: number, env: Env): Promise<SourcePage> {
+  return searchTmdbAt(MOVIE_SEARCH_PATH, query, page, env, MOVIE_MEDIA_TYPE)
+}
+
+export function searchTmdbShows(query: string, page: number, env: Env): Promise<SourcePage> {
+  return searchTmdbAt(TV_SEARCH_PATH, query, page, env, TV_MEDIA_TYPE)
 }
 
 export async function tmdbSeasonFacts(tvId: string, env: Env): Promise<SeasonFacts> {

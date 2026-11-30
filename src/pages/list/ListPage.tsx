@@ -73,7 +73,7 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
   )
 
   const statusPills: { filter: StatusFilter; text: string }[] = [
-    { filter: ALL_STATUSES, text: LIST_COPY.all },
+    { filter: ALL_STATUSES, text: COMMON_COPY.all },
     { filter: 'finished', text: LIST_COPY.finished(countOf('finished')) },
     { filter: 'stopped', text: LIST_COPY.stopped(countOf('stopped')) },
     ...(ongoingCount > 0 ? [{ filter: 'ongoing' as const, text: LIST_COPY.ongoing(ongoingCount) }] : []),

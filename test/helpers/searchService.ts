@@ -1,10 +1,19 @@
+import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 
 export const SEARCH_URL = 'https://search.test'
 
+const LATE_REPLY_WAIT_MS = 50
+
 export const SEVERANCE = { source: 'tmdb', sourceId: 'tv/95396', title: 'Severance', type: 'series', year: 2022 } as const
 
 export const DUNE = { source: 'tmdb', sourceId: 'movie/438631', title: 'Dune', type: 'movie', year: 2021 } as const
+
+export const DUNE_PART_TWO = { source: 'tmdb', sourceId: 'movie/693134', title: 'Dune: Part Two', type: 'movie' } as const
+
+export const DUNE_MESSIAH = { source: 'openlibrary', sourceId: 'OL893527W', title: 'Dune Messiah', type: 'book' } as const
+
+export const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, LATE_REPLY_WAIT_MS)))
 
 export const jsonReply = (body: object) => async () => Response.json(body)
 
@@ -63,7 +72,7 @@ export function failingOnce(failingPage: number, reply: SearchReply): SearchRepl
   }
 }
 
-export function holdingPage(heldPage: number, reply: SearchReply) {
+export function holdingWhen(isHeld: (request: URL) => boolean, reply: SearchReply) {
   let open: () => void
 
   const opened = new Promise<void>((resolve) => {
@@ -71,7 +80,7 @@ export function holdingPage(heldPage: number, reply: SearchReply) {
   })
 
   const heldReply: SearchReply = async (request) => {
-    if (pageOf(request) === heldPage) {
+    if (isHeld(request)) {
       await opened
     }
 
@@ -80,6 +89,9 @@ export function holdingPage(heldPage: number, reply: SearchReply) {
 
   return { reply: heldReply, release: () => open() }
 }
+
+export const holdingPage = (heldPage: number, reply: SearchReply) =>
+  holdingWhen((request) => pageOf(request) === heldPage, reply)
 
 export function stubSearchPages(
   searchReply: SearchReply,

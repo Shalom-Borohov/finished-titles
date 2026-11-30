@@ -12,6 +12,7 @@ import {
   type MediaType,
   RATINGS,
   type Rating,
+  type SearchableType,
   type Status,
 } from './types'
 
@@ -22,6 +23,8 @@ export const ALL_TYPES = 'all'
 export const ALL_STATUSES = 'all'
 
 export type TypeFilter = MediaType | typeof ALL_TYPES
+
+export type SearchTypeFilter = SearchableType | typeof ALL_TYPES
 
 export type StatusFilter = Status | typeof ALL_STATUSES
 

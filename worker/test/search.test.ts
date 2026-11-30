@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { PAGE_SIZE } from '../src/upstream'
 import {
+  ALL_CREDENTIALS_ENV,
   ALLOWED_ORIGIN_HEADERS,
   BASE_ENV,
   callWorker,
@@ -14,25 +15,18 @@ import {
   stubUpstreams,
   TMDB_HOST,
   TWITCH_HOST,
+  twitchReply,
 } from './helpers/worker'
 
 const SOURCE_DEADLINE_MS = 8000
 const SINGLE_PAGE = 1
 const LAST_ACCEPTED_PAGE = 500
 
-const ALL_SOURCES_ENV = {
-  ...BASE_ENV,
-  TMDB_TOKEN: 'tmdb-token',
-  TWITCH_CLIENT_ID: 'client-id',
-  TWITCH_CLIENT_SECRET: 'client-secret',
-}
-
 const tmdbMovies = [{ id: 1, media_type: 'movie', title: 'From TMDB' }]
 const openLibraryBooks = [{ key: '/works/OL1W', title: 'From Open Library' }]
 
 const tmdbReply = (totalPages = SINGLE_PAGE) => Response.json({ results: tmdbMovies, total_pages: totalPages })
 const openLibraryReply = (numFound = openLibraryBooks.length) => Response.json({ docs: openLibraryBooks, numFound })
-const twitchReply = () => Response.json({ access_token: 'token' })
 const igdbReply = () => Response.json([{ id: 1, name: 'From IGDB' }])
 const igdbReplyWithMore = () => Response.json(igdbGames(PAGE_SIZE))
 const neverSettles = () => new Promise<Response>(() => {})
@@ -48,7 +42,7 @@ describe('search merging', () => {
   it('answers 200 JSON with results in TMDB, Open Library, IGDB order', async () => {
     stubUpstreams(allSourcesAnswering)
 
-    const response = await search('from', { env: ALL_SOURCES_ENV })
+    const response = await search('from', { env: ALL_CREDENTIALS_ENV })
     const body = await response.json()
 
     expect(response.status).toBe(200)
@@ -71,7 +65,7 @@ describe('search merging', () => {
   ])('has more when only %s has another page', async (_description, sourceWithMore) => {
     stubUpstreams({ ...allSourcesAnswering, ...sourceWithMore })
 
-    const body = await searchBody('from', { env: ALL_SOURCES_ENV })
+    const body = await searchBody('from', { env: ALL_CREDENTIALS_ENV })
 
     expect(body.hasMore).toBe(true)
   })
@@ -79,7 +73,7 @@ describe('search merging', () => {
   it('has no more on the last page the Worker accepts, even when a source has more', async () => {
     stubUpstreams({ ...allSourcesAnswering, [TMDB_HOST]: () => tmdbReply(LAST_ACCEPTED_PAGE + 1) })
 
-    const body = await searchBody('from', { env: ALL_SOURCES_ENV, page: LAST_ACCEPTED_PAGE })
+    const body = await searchBody('from', { env: ALL_CREDENTIALS_ENV, page: LAST_ACCEPTED_PAGE })
 
     expect(body.hasMore).toBe(false)
   })
@@ -90,7 +84,7 @@ describe('search merging', () => {
       [TMDB_HOST]: () => Response.json({ results: 'none', total_pages: 5 }),
     })
 
-    const body = await searchBody('from', { env: ALL_SOURCES_ENV })
+    const body = await searchBody('from', { env: ALL_CREDENTIALS_ENV })
 
     expect(body.unavailable).toEqual(['tmdb'])
     expect(body.hasMore).toBe(false)
@@ -124,7 +118,7 @@ describe('search merging', () => {
   it('still returns the other sources when one fails', async () => {
     stubUpstreams({ ...allSourcesAnswering, [TMDB_HOST]: () => new Response('down', { status: 500 }) })
 
-    const body = await searchBody('from', { env: ALL_SOURCES_ENV })
+    const body = await searchBody('from', { env: ALL_CREDENTIALS_ENV })
 
     expect(body.results.map((result) => result.source)).toEqual(['openlibrary', 'igdb'])
     expect(body.unavailable).toEqual(['tmdb'])
@@ -133,7 +127,7 @@ describe('search merging', () => {
   it('answers 200 with every source listed when all of them fail', async () => {
     stubUpstreams({})
 
-    const response = await search('from', { env: ALL_SOURCES_ENV })
+    const response = await search('from', { env: ALL_CREDENTIALS_ENV })
     const body = await response.json()
 
     expect(response.status).toBe(200)
@@ -145,7 +139,7 @@ describe('search merging', () => {
 
     stubUpstreams({ ...allSourcesAnswering, [OPEN_LIBRARY_HOST]: neverSettles })
 
-    const pendingResponse = search('from', { env: ALL_SOURCES_ENV })
+    const pendingResponse = search('from', { env: ALL_CREDENTIALS_ENV })
 
     await vi.advanceTimersByTimeAsync(SOURCE_DEADLINE_MS)
 
