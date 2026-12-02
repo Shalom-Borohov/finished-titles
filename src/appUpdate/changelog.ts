@@ -2,6 +2,11 @@ import type { Release } from './releases'
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.5.0',
+    features: ['כפתורי סיימתי ועצרתי מופיעים רק כשיש ברשימה כותרים בשני מצבים לפחות, ורשימה ריקה מוצגת בלי חיפוש'],
+    fixes: [],
+  },
+  {
     version: '1.4.2',
     features: [],
     fixes: ['חיפוש לפי סוג שלא מצא כלום אומר באיזה סוג חיפשנו, למשל "לא נמצאו סרטים"'],

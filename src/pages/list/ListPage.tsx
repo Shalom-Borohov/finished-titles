@@ -12,6 +12,7 @@ import {
   filterEntries,
   offeredGenres,
   offeredRatings,
+  offeredStatuses,
   sortNewestFirst,
   type StatusFilter,
   type TypeFilter,
@@ -24,6 +25,14 @@ import { useEntrySheet } from '../entry/useEntrySheet'
 import { LIST_COPY } from './copy'
 import { ListFilters } from './ListFilters'
 import './list.css'
+
+const FEWEST_STATUSES_TO_FILTER = 2
+
+const STATUS_PILL_TEXT: Record<Status, (count: number) => string> = {
+  finished: LIST_COPY.finished,
+  stopped: LIST_COPY.stopped,
+  ongoing: LIST_COPY.ongoing,
+}
 
 function TitleCard({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
   const verdict = verdictLabel(entry)
@@ -48,10 +57,17 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
   const { openAdd, openEdit, sheet } = useEntrySheet(type)
   const router = useIonRouter()
   const ofType = filterEntries(entries ?? [], { type, status: ALL_STATUSES, query: '' })
+  const hasTitles = ofType.length > 0
+  const statuses = offeredStatuses(ofType)
+  const showsStatusPills = statuses.length >= FEWEST_STATUSES_TO_FILTER
   const ratings = offeredRatings(ofType)
   const genres = offeredGenres(ofType)
   const activeRating = ratings.find((offered) => offered === rating)
   const activeGenre = genres.find((offered) => offered === genre)
+
+  if (!hasTitles && query !== '') {
+    setQuery('')
+  }
 
   if (rating !== activeRating) {
     setRating(undefined)
@@ -62,9 +78,8 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
   }
 
   const countOf = (counted: Status) => ofType.filter((entry) => entry.status === counted).length
-  const ongoingCount = countOf('ongoing')
 
-  if (status === 'ongoing' && ongoingCount === 0) {
+  if (status !== ALL_STATUSES && (!statuses.includes(status) || !showsStatusPills)) {
     setStatus(ALL_STATUSES)
   }
 
@@ -74,9 +89,7 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
 
   const statusPills: { filter: StatusFilter; text: string }[] = [
     { filter: ALL_STATUSES, text: COMMON_COPY.all },
-    { filter: 'finished', text: LIST_COPY.finished(countOf('finished')) },
-    { filter: 'stopped', text: LIST_COPY.stopped(countOf('stopped')) },
-    ...(ongoingCount > 0 ? [{ filter: 'ongoing' as const, text: LIST_COPY.ongoing(ongoingCount) }] : []),
+    ...statuses.map((offered) => ({ filter: offered, text: STATUS_PILL_TEXT[offered](countOf(offered)) })),
   ]
 
   return (
@@ -99,31 +112,35 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
           </header>
           <div className="list-heading">
             <h1 className="page-title">{label}</h1>
-            <span>{COMMON_COPY.titleCount(ofType.length)}</span>
+            {hasTitles && <span>{COMMON_COPY.titleCount(ofType.length)}</span>}
           </div>
-          <label>
-            <span className="visually-hidden">{LIST_COPY.search}</span>
-            <input
-              className="field"
-              type="search"
-              placeholder={LIST_COPY.search}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <div className="status-pills" role="group" aria-label={LIST_COPY.statusFilter}>
-            {statusPills.map(({ filter, text }) => (
-              <button
-                key={filter}
-                type="button"
-                className="pill"
-                aria-pressed={status === filter}
-                onClick={() => setStatus(filter)}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
+          {hasTitles && (
+            <label className="list-search">
+              <span className="visually-hidden">{LIST_COPY.search}</span>
+              <input
+                className="field"
+                type="search"
+                placeholder={LIST_COPY.search}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          )}
+          {showsStatusPills && (
+            <div className="status-pills" role="group" aria-label={LIST_COPY.statusFilter}>
+              {statusPills.map(({ filter, text }) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className="pill"
+                  aria-pressed={status === filter}
+                  onClick={() => setStatus(filter)}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          )}
           <ListFilters
             ratings={ratings}
             rating={activeRating}

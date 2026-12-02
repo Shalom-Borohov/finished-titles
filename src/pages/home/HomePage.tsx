@@ -57,9 +57,11 @@ export function HomePage() {
             </div>
             <AddTitleButton onPress={openAdd} />
           </header>
-          <Link className="home-search field" to={listPath(ALL_TYPES)}>
-            {HOME_COPY.searchAll}
-          </Link>
+          {entries?.length !== 0 && (
+            <Link className="home-search field" to={listPath(ALL_TYPES)}>
+              {HOME_COPY.searchAll}
+            </Link>
+          )}
           {entries && (
             <div className="type-tiles">
               {homeTiles(entries).map((tile) =>

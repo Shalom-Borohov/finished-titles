@@ -14,6 +14,7 @@ import {
   type Rating,
   type SearchableType,
   type Status,
+  STATUSES,
 } from './types'
 
 const HOME_TILE_POSTERS = 3
@@ -125,6 +126,12 @@ export function offeredGenres(entries: Entry[]): Genre[] {
   const tagged = new Set(entries.flatMap(({ genres }) => genres))
 
   return GENRES.filter((genre) => tagged.has(genre))
+}
+
+export function offeredStatuses(entries: Entry[]): Status[] {
+  const held = new Set(entries.map(({ status }) => status))
+
+  return STATUSES.filter((status) => held.has(status))
 }
 
 export function awaitingTmdbFill(entries: Entry[]) {
