@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { msUntilTomorrow, todayIso } from '../../domain/finishDate'
+import { msUntilTomorrow, todayIso } from '../domain/finishDate'
 
 function laterDay(current: string) {
   const now = todayIso()

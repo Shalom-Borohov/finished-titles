@@ -2,6 +2,11 @@ import type { Release } from './releases'
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.5.0',
+    features: ['בהגדרות רואים מתי נעשה הגיבוי האחרון, ובבית מופיעה תזכורת כשנוספו כותרים ועבר שבוע בלי גיבוי'],
+    fixes: [],
+  },
+  {
     version: '1.4.2',
     features: [],
     fixes: ['חיפוש לפי סוג שלא מצא כלום אומר באיזה סוג חיפשנו, למשל "לא נמצאו סרטים"'],

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useToday } from '../../src/pages/entry/useToday'
+import { useToday } from '../../src/components/useToday'
 import { setVisibility } from '../helpers/visibility'
 
 const HALF_MINUTE_BEFORE_MIDNIGHT = new Date(2026, 10, 25, 23, 59, 30).getTime()
