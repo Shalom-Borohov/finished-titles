@@ -7,6 +7,7 @@ import {
   normalizeEntry,
   offeredGenres,
   offeredRatings,
+  offeredStatuses,
   sortNewestFirst,
   verdictLabel,
 } from '../../src/domain/entries'
@@ -169,6 +170,22 @@ describe('offeredRatings and offeredGenres', () => {
   it('offers nothing for titles without ratings or genres', () => {
     expect(offeredRatings([entry({})])).toEqual([])
     expect(offeredGenres([entry({ genres: [] })])).toEqual([])
+  })
+})
+
+describe('offeredStatuses', () => {
+  it('offers only the statuses some title has, finished then stopped then ongoing', () => {
+    const entries = [
+      entry({ type: 'game', status: 'ongoing' }),
+      entry({ type: 'game', status: 'finished' }),
+      entry({ type: 'game', status: 'ongoing' }),
+    ]
+
+    expect(offeredStatuses(entries)).toEqual(['finished', 'ongoing'])
+  })
+
+  it('offers nothing for an empty list', () => {
+    expect(offeredStatuses([])).toEqual([])
   })
 })
 

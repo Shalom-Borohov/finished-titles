@@ -22,6 +22,7 @@ describe('home', () => {
     expect(await screen.findByRole('heading', { name: 'כותרים' })).toBeVisible()
     expect(screen.queryByRole('link', { name: /מה שראיתי/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /אנימה/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'חיפוש בכל הכותרים' })).toBeVisible()
   })
 
   it('opens on home from the root path', async () => {
@@ -102,11 +103,19 @@ describe('home', () => {
   })
 
   it('opens the all-titles list from the search field', async () => {
+    await db.entries.add(entry({ title: 'Dune', type: 'book' }))
     renderAt('/tabs/home')
 
     fireEvent.click(await screen.findByRole('link', { name: 'חיפוש בכל הכותרים' }))
 
     await waitFor(() => expect(currentPath()).toBe('/tabs/home/all'))
+  })
+
+  it('offers no search while nothing is logged', async () => {
+    renderAt('/tabs/home')
+
+    expect(await tile(/אנימה/)).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'חיפוש בכל הכותרים' })).not.toBeInTheDocument()
   })
 
   it('has the three tabs', async () => {
