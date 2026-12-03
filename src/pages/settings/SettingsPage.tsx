@@ -1,10 +1,12 @@
 import { IonContent, IonPage, useIonAlert } from '@ionic/react'
 import { type ChangeEvent, useRef } from 'react'
-import { BACKUP_FILE_ACCEPT, backupReadFailure, readChosenBackup, shareStoredBackup } from '../../components/backupFile'
+import { BACKUP_FILE_ACCEPT, backupReadFailure, readChosenBackup } from '../../components/backupFile'
 import { ImportIcon, ShareIcon } from '../../components/icons'
+import { useBackupExport } from '../../components/useBackupExport'
 import { useMessageToast } from '../../components/useMessageToast'
 import { COMMON_COPY } from '../../copy/common'
 import { type Backup, restoreBackup } from '../../data/backup'
+import { useLastBackup } from '../../data/lastBackup'
 import { SETTINGS_COPY } from './copy'
 import { FeedbackSettings } from './FeedbackSettings'
 import { TmdbFillSettings } from './TmdbFillSettings'
@@ -17,14 +19,8 @@ export function SettingsPage() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [presentAlert] = useIonAlert()
   const toast = useMessageToast()
-
-  async function exportData() {
-    try {
-      await shareStoredBackup()
-    } catch {
-      void toast(COMMON_COPY.actionFailed)
-    }
-  }
+  const exportBackup = useBackupExport()
+  const lastBackupAt = useLastBackup()
 
   async function restore(backup: Backup) {
     try {
@@ -66,7 +62,7 @@ export function SettingsPage() {
 
           <section className="card">
             <h2>{SETTINGS_COPY.backup}</h2>
-            <button type="button" className="settings-action" onClick={() => void exportData()}>
+            <button type="button" className="settings-action" onClick={() => void exportBackup()}>
               <ShareIcon />
               {COMMON_COPY.exportBackup}
             </button>
@@ -74,6 +70,9 @@ export function SettingsPage() {
               <ImportIcon />
               {COMMON_COPY.importBackup}
             </button>
+            <p className="settings-note">
+              {lastBackupAt === undefined ? COMMON_COPY.noBackupRecorded : SETTINGS_COPY.lastBackup(lastBackupAt)}
+            </p>
             <p className="settings-note">{SETTINGS_COPY.storageNote}</p>
           </section>
 

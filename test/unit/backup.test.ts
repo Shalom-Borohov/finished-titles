@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportBackup, NewerBackupError, parseBackup, restoreBackup } from '../../src/data/backup'
 import { db } from '../../src/data/db'
+import { readLastBackup, saveLastBackup } from '../../src/data/lastBackup'
 import { addEntry, allEntries } from '../../src/data/repo'
 import { entrySchema, GENRES, MEDIA_TYPES, RATINGS, SEARCH_SOURCES, STATUSES } from '../../src/domain/types'
 import { freezeDate } from '../helpers/clock'
@@ -8,6 +9,8 @@ import { resetDb } from '../helpers/db'
 import { entry } from '../helpers/entries'
 
 const NOW = 1_700_000_000_000
+
+const DAY_MS = 86_400_000
 
 const backupText = (entries: object[]) => JSON.stringify({ version: 1, exportedAt: NOW, entries })
 
@@ -265,6 +268,47 @@ describe('backup', () => {
       await restoreBackup(parseBackup(backupText([later])))
 
       expect(await allEntries()).toEqual([later])
+    })
+  })
+
+  describe('the last backup time', () => {
+    freezeDate(NOW)
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('becomes the time the restored file was exported', async () => {
+      const exportedAt = NOW - 10 * DAY_MS
+
+      await restoreBackup({ version: 3, exportedAt, entries: [entry()] })
+
+      expect(readLastBackup()).toBe(exportedAt)
+    })
+
+    it('becomes now when the file says it was exported later', async () => {
+      await restoreBackup({ version: 3, exportedAt: NOW + DAY_MS, entries: [entry()] })
+
+      expect(readLastBackup()).toBe(NOW)
+    })
+
+    it('still restores when the phone cannot record the time', async () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError')
+      })
+
+      await restoreBackup({ version: 3, exportedAt: NOW, entries: [entry({ title: 'Arrival' })] })
+
+      expect((await allEntries()).map(({ title }) => title)).toEqual(['Arrival'])
+    })
+
+    it('stays as it was when the restore fails', async () => {
+      saveLastBackup(NOW - DAY_MS)
+      vi.spyOn(db.entries, 'bulkPut').mockRejectedValue(new Error('disk full'))
+
+      await expect(restoreBackup({ version: 3, exportedAt: NOW, entries: [entry()] })).rejects.toThrow()
+
+      expect(readLastBackup()).toBe(NOW - DAY_MS)
     })
   })
 })

@@ -2,6 +2,7 @@ import { array, check, type InferOutput, integer, is, maxValue, minValue, number
 import { normalizeEntry } from '../domain/entries'
 import { type Entry, entrySchema } from '../domain/types'
 import { db } from './db'
+import { saveLastBackup } from './lastBackup'
 import { allEntries } from './repo'
 
 const FIRST_BACKUP_VERSION = 1
@@ -41,4 +42,5 @@ export async function restoreBackup(backup: Backup) {
     await db.entries.clear()
     await db.entries.bulkPut(backup.entries.map(normalizeEntry))
   })
+  saveLastBackup(backup.exportedAt)
 }

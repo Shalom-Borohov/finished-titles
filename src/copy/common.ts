@@ -9,6 +9,7 @@ export const COMMON_COPY = {
   actionFailed: 'הפעולה לא הצליחה',
   exportBackup: 'ייצוא גיבוי',
   importBackup: 'ייבוא גיבוי',
+  noBackupRecorded: 'לא נרשם גיבוי',
   backupFile: 'קובץ גיבוי',
   importWarning: 'הגיבוי יחליף את כל הרשימה הנוכחית. אי אפשר לבטל את זה.',
   confirmImport: 'החלפת הרשימה',

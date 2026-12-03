@@ -25,24 +25,28 @@ export async function readChosenBackup(input: HTMLInputElement) {
   return file ? parseBackup(await file.text()) : null
 }
 
-async function shareFile(file: File) {
+export type BackupDelivery = 'delivered' | 'cancelled'
+
+async function shareFile(file: File): Promise<BackupDelivery> {
   try {
     await navigator.share({ files: [file] })
+
+    return 'delivered'
   } catch (error) {
-    if (!(error instanceof DOMException && error.name === SHARE_CANCELLED_ERROR)) {
-      throw error
+    if (error instanceof DOMException && error.name === SHARE_CANCELLED_ERROR) {
+      return 'cancelled'
     }
+
+    throw error
   }
 }
 
-export async function shareBackup(backup: Backup) {
+export async function shareBackup(backup: Backup): Promise<BackupDelivery> {
   const fileName = `${BACKUP_FILE_PREFIX}${toIsoDate(new Date(backup.exportedAt))}${BACKUP_EXTENSION}`
   const file = new File([JSON.stringify(backup)], fileName, { type: BACKUP_MIME_TYPE })
 
   if (navigator.canShare?.({ files: [file] })) {
-    await shareFile(file)
-
-    return
+    return shareFile(file)
   }
 
   const url = URL.createObjectURL(file)
@@ -52,6 +56,12 @@ export async function shareBackup(backup: Backup) {
   link.download = file.name
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS)
+
+  return 'delivered'
 }
 
-export const shareStoredBackup = async () => shareBackup(await exportBackup(Date.now()))
+export async function shareStoredBackup() {
+  const backup = await exportBackup(Date.now())
+
+  return { delivery: await shareBackup(backup), exportedAt: backup.exportedAt }
+}
