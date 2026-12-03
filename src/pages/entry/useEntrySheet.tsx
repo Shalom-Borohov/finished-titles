@@ -1,5 +1,5 @@
 import { IonModal } from '@ionic/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ALL_TYPES, type TypeFilter } from '../../domain/entries'
 import { todayIso } from '../../domain/finishDate'
 import { type Entry, isSearchableType, type MediaType } from '../../domain/types'
@@ -22,11 +22,33 @@ function formFromResult({ title, type, year, posterUrl, source, sourceId, genreI
   return formFromDraft({ title, type, releaseYear: year, posterUrl, source, sourceId, genres, status: 'finished' }, todayIso())
 }
 
-export function useEntrySheet(listType: TypeFilter) {
+type EntrySheetOptions = {
+  onDeleted?: () => void
+}
+
+export function useEntrySheet(listType: TypeFilter, { onDeleted }: EntrySheetOptions = {}) {
   const [step, setStep] = useState<SheetStep>({ kind: 'search' })
   const [isOpen, setIsOpen] = useState(false)
+  const closedByDelete = useRef(false)
+  const keyboardHolder = useRef<HTMLInputElement>(null)
   const defaultType = manualType(listType)
   const close = () => setIsOpen(false)
+
+  function closeAfterDelete() {
+    closedByDelete.current = true
+    close()
+  }
+
+  function finishClosing() {
+    const wasDeleted = closedByDelete.current
+
+    close()
+    closedByDelete.current = false
+
+    if (wasDeleted && onDeleted) {
+      queueMicrotask(onDeleted)
+    }
+  }
 
   function show(next: SheetStep) {
     setStep(next)
@@ -35,6 +57,14 @@ export function useEntrySheet(listType: TypeFilter) {
 
   const openManual = (title: string, type: TypeFilter) =>
     show({ kind: 'form', initial: formFromDraft({ title, type: manualType(type), status: 'finished' }, todayIso()) })
+
+  function openManualFromSearch(title: string, type: TypeFilter) {
+    if (title === '') {
+      keyboardHolder.current?.focus()
+    }
+
+    openManual(title, type)
+  }
 
   const openEdit = (entry: Entry) => show({ kind: 'form', initial: formFromEntry(entry, todayIso()), editing: entry })
 
@@ -52,13 +82,14 @@ export function useEntrySheet(listType: TypeFilter) {
   }
 
   const sheet = (
-    <IonModal isOpen={isOpen} backdropDismiss={false} onDidDismiss={close}>
+    <IonModal isOpen={isOpen} backdropDismiss={false} onDidDismiss={finishClosing}>
+      <input ref={keyboardHolder} className="keyboard-holder" aria-hidden="true" tabIndex={-1} autoComplete="off" />
       {step.kind === 'search' && (
         <SearchStep
           listType={listType}
           onPickResult={pickResult}
           onOpenExisting={openEdit}
-          onManualEntry={openManual}
+          onManualEntry={openManualFromSearch}
           onClose={close}
         />
       )}
@@ -70,6 +101,7 @@ export function useEntrySheet(listType: TypeFilter) {
           pickedTitleId={step.pickedTitleId}
           onOpenExisting={openEdit}
           onClose={close}
+          onDeleted={closeAfterDelete}
         />
       )}
     </IonModal>

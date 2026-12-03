@@ -31,15 +31,18 @@ import { MoreDetailsRow } from './MoreDetailsRow'
 import { usePickPrefill } from './usePickPrefill'
 import './entryForm.css'
 
+const DELETE_ROLE = 'destructive'
+
 type EntryFormProps = {
   initial: EntryFormState
   editing?: Entry
   pickedTitleId?: string
   onOpenExisting: (entry: Entry) => void
   onClose: () => void
+  onDeleted: () => void
 }
 
-export function EntryForm({ initial, editing, pickedTitleId, onOpenExisting, onClose }: EntryFormProps) {
+export function EntryForm({ initial, editing, pickedTitleId, onOpenExisting, onClose, onDeleted }: EntryFormProps) {
   const [form, setForm] = useState(initial)
   const [airedSeasons, setAiredSeasons] = useState<number>()
   const [isSaving, setIsSaving] = useState(false)
@@ -104,12 +107,13 @@ export function EntryForm({ initial, editing, pickedTitleId, onOpenExisting, onC
       message: ENTRY_COPY.deleteWarning,
       buttons: [
         { text: COMMON_COPY.cancel, role: 'cancel' },
-        {
-          text: ENTRY_COPY.deleteConfirm,
-          role: 'destructive',
-          handler: () => void deleteEntry(entry.id).then(onClose, () => toast(COMMON_COPY.actionFailed)),
-        },
+        { text: ENTRY_COPY.deleteConfirm, role: DELETE_ROLE },
       ],
+      onDidDismiss: ({ detail }) => {
+        if (detail.role === DELETE_ROLE) {
+          void deleteEntry(entry.id).then(onDeleted, () => toast(COMMON_COPY.actionFailed))
+        }
+      },
     })
   }
 

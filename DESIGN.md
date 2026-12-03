@@ -307,19 +307,20 @@ The app icon repeats the fan in violet, so the signature starts on the Home Scre
 - **Press / Focus:** Pressed controls dim to 65% over 120ms. Focus is a 2px violet ring with a 2px offset. There are no hover states; this is a touch app.
 
 ### Pills and Segments
-- **Pill:** White, 44px, used for rating words and status filters. Selected is solid violet with white medium text.
+- **Pill:** White, 44px, used for rating words and status filters. Selected is solid violet with white medium text. On a white card a pill takes the lavender ground instead.
+- **Menu pill:** A pill with a down chevron after its text that opens the iPhone's own menu: the list's rating and genre filters, and the form's type.
 - **Segmented:** A 3px well track holding 44px segments. Selected is a white pill with bold ink. Unselected text sits directly on the well.
 
 ### Panels and Rows
 - **Panel:** White, panel radius, no shadow, 14px by 16px padding, with a section title. Holds stats and settings.
-- **Form rows and cards:** White, card radius, flat. The identity card holds a 56px poster, the title field and the type select; the stepper row is 52px and the date row 48px.
+- **Form rows and cards:** White, card radius, flat. The identity card holds a 56px poster, the title field, which wraps to show the whole title, and the type menu pill with the year 12px after it; the stepper row is 52px and the date row 48px.
 - **Duplicate hint:** Violet wash, card radius, deep violet text with a bold action. It slides open over 250ms and shut over 190ms on an ease-in-out curve, and the rows below glide with it. When the form opens on a match it is already at rest, and with reduced motion it is instant.
 
 ### Inputs / Fields
 - **Search pill:** White full pill, 46px, soft ink placeholder. The Home version is a link styled the same way.
 - **Sheet search:** The same pill with a constant 2px violet border, which replaces the focus ring.
 - **Text area:** White, card radius, two rows, no resize.
-- **Fields inside a row:** The title, type, year, date and hours fields sit borderless in a white row with small corners, so their focus ring stays round.
+- **Fields inside a row:** The title, year, date and hours fields sit borderless in a white row with small corners, so their focus ring stays round.
 - **Error:** Danger text below the group; the field itself does not change color.
 
 ### Charts

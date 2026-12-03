@@ -1,4 +1,4 @@
-import { DownChevronIcon } from '../../components/icons'
+import { PillSelect } from '../../components/PillSelect'
 import { GENRE_LABELS, RATING_LABELS } from '../../copy/labels'
 import type { Genre, Rating } from '../../domain/types'
 import { LIST_COPY } from './copy'
@@ -19,24 +19,19 @@ function MenuPill<Option extends string>({ label, allText, offered, labels, chos
     return null
   }
 
+  const options = [
+    { value: ALL_OPTION, text: allText },
+    ...offered.map((option) => ({ value: option, text: labels[option] })),
+  ]
+
   return (
-    <div className={chosen ? 'pill pill-chosen menu-pill' : 'pill menu-pill'}>
-      <span aria-hidden="true">{chosen ? labels[chosen] : allText}</span>
-      <DownChevronIcon className="menu-pill-chevron" />
-      <select
-        className="menu-pill-select"
-        aria-label={label}
-        value={chosen ?? ALL_OPTION}
-        onChange={(event) => onChoose(offered.find((option) => option === event.target.value))}
-      >
-        <option value={ALL_OPTION}>{allText}</option>
-        {offered.map((option) => (
-          <option key={option} value={option}>
-            {labels[option]}
-          </option>
-        ))}
-      </select>
-    </div>
+    <PillSelect
+      label={label}
+      options={options}
+      value={chosen ?? ALL_OPTION}
+      onChange={(picked) => onChoose(offered.find((option) => option === picked))}
+      isChosen={Boolean(chosen)}
+    />
   )
 }
 
