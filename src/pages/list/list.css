@@ -16,6 +16,18 @@
   color: var(--app-ink-soft);
 }
 
+.list-search {
+  display: block;
+}
+
+.list-search + .menu-pills {
+  margin-top: 10px;
+}
+
+.list-search + .title-grid {
+  margin-top: 14px;
+}
+
 .status-pills {
   display: flex;
   gap: 6px;

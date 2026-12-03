@@ -1,13 +1,19 @@
 import { IonContent, IonPage } from '@ionic/react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Poster } from '../../components/Poster'
+import { useBackupExport } from '../../components/useBackupExport'
+import { useToday } from '../../components/useToday'
 import { COMMON_COPY } from '../../copy/common'
 import { MEDIA_TYPE_LABELS } from '../../copy/labels'
 import { useAllEntries } from '../../data/hooks'
+import { useLastBackup } from '../../data/lastBackup'
+import { backupReminder } from '../../domain/backupReminder'
 import { ALL_TYPES, homeTiles, type HomeTile } from '../../domain/entries'
 import { listPath } from '../../navigation/paths'
 import { AddTitleButton } from '../entry/AddTitleButton'
 import { useEntrySheet } from '../entry/useEntrySheet'
+import { BackupReminderRow } from './BackupReminderRow'
 import { HOME_COPY } from './copy'
 import './home.css'
 
@@ -41,6 +47,10 @@ function OtherRow({ tile }: { tile: HomeTile }) {
 export function HomePage() {
   const entries = useAllEntries()
   const { openAdd, sheet } = useEntrySheet(ALL_TYPES)
+  const lastBackupAt = useLastBackup()
+  const today = useToday()
+  const exportBackup = useBackupExport()
+  const searchLink = useRef<HTMLAnchorElement>(null)
 
   return (
     <IonPage>
@@ -57,9 +67,18 @@ export function HomePage() {
             </div>
             <AddTitleButton onPress={openAdd} />
           </header>
-          <Link className="home-search field" to={listPath(ALL_TYPES)}>
-            {HOME_COPY.searchAll}
-          </Link>
+          {entries?.length !== 0 && (
+            <Link ref={searchLink} className="home-search field" to={listPath(ALL_TYPES)}>
+              {HOME_COPY.searchAll}
+            </Link>
+          )}
+          {entries && (
+            <BackupReminderRow
+              reminder={backupReminder(entries, lastBackupAt, today)}
+              onExport={exportBackup}
+              nextFocus={searchLink}
+            />
+          )}
           {entries && (
             <div className="type-tiles">
               {homeTiles(entries).map((tile) =>

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { db } from '../../src/data/db'
+import { readLastBackup } from '../../src/data/lastBackup'
 import { readSharedBackup, stubShare } from '../helpers/backupFile'
 import {
   findRecoveryHeading,
@@ -32,6 +33,17 @@ describe('a stored title that breaks a page', () => {
     await waitFor(() => expect(share).toHaveBeenCalledOnce())
 
     expect((await readSharedBackup(share)).entries).toEqual([soundEntry, untitledEntry])
+  })
+
+  it('does not count its export as a backup, since the file holds the title that broke', async () => {
+    const share = stubShare()
+
+    await openRecoveryScreen()
+    fireEvent.click(screen.getByRole('button', { name: 'ייצוא גיבוי' }))
+    await waitFor(() => expect(share).toHaveBeenCalledOnce())
+    await share.mock.results[0].value
+
+    expect(readLastBackup()).toBeUndefined()
   })
 
   it('says so when the export fails', async () => {
