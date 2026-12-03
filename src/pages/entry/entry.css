@@ -5,3 +5,15 @@ ion-modal ion-buttons .save-button {
   margin-inline-end: 8px;
   font-weight: 500;
 }
+
+.keyboard-holder {
+  position: fixed;
+  inset-block-start: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
+}

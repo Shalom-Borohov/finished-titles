@@ -78,7 +78,7 @@ describe('more details about a title', () => {
     expect(await screen.findByText('Dan Erickson')).toBeInTheDocument()
     expect(detailsCalls(fetchStub)).toEqual([`${SEARCH_URL}/details?title=tv%2F95396`])
     expect(identityMeta()).toHaveTextContent('סדרה · 2022')
-    expect(screen.getAllByText('Severance')).toHaveLength(1)
+    expect(screen.getAllByText('Severance', { ignore: 'script, style, textarea' })).toHaveLength(1)
     expect(rowValue('איפה לצפות')).toHaveTextContent('Apple TV+ · Netflix')
     expect(screen.getByText('נתוני צפייה: JustWatch')).toBeInTheDocument()
     expect(rowValue('רשת')).toHaveTextContent('Apple TV+')

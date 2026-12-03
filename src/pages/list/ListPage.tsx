@@ -1,5 +1,5 @@
 import { IonContent, IonPage, useIonRouter } from '@ionic/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { BackChevronIcon } from '../../components/icons'
 import { Poster } from '../../components/Poster'
@@ -45,7 +45,8 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
   const [rating, setRating] = useState<Rating>()
   const [genre, setGenre] = useState<Genre>()
   const entries = useAllEntries()
-  const { openAdd, openEdit, sheet } = useEntrySheet(type)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const { openAdd, openEdit, sheet } = useEntrySheet(type, { onDeleted: () => heading.current?.focus() })
   const router = useIonRouter()
   const ofType = filterEntries(entries ?? [], { type, status: ALL_STATUSES, query: '' })
   const ratings = offeredRatings(ofType)
@@ -98,7 +99,9 @@ function TitleList({ type, label }: { type: TypeFilter; label: string }) {
             <AddTitleButton onPress={openAdd} />
           </header>
           <div className="list-heading">
-            <h1 className="page-title">{label}</h1>
+            <h1 ref={heading} className="page-title" tabIndex={-1}>
+              {label}
+            </h1>
             <span>{COMMON_COPY.titleCount(ofType.length)}</span>
           </div>
           <label>

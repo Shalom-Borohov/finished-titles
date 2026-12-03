@@ -16,8 +16,16 @@ import { freezeDate } from '../helpers/clock'
 import { resetDb } from '../helpers/db'
 import { entry } from '../helpers/entries'
 import { expectInOrder } from '../helpers/ionic'
+import { alertShown } from '../helpers/overlays'
 import { renderAt } from '../helpers/renderAt'
 import { SEARCH_URL, stubSearchFailure, stubSearchResults } from '../helpers/searchService'
+
+async function askToDelete() {
+  const shown = alertShown()
+
+  await pressButton('מחיקת הכותר')
+  await shown
+}
 
 const DUNE = {
   source: 'tmdb',
@@ -518,7 +526,7 @@ describe('when storage fails', () => {
     renderAt('/tabs/home/movie')
 
     fireEvent.click(await screen.findByRole('button', { name: /Gone/ }))
-    await pressButton('מחיקת הכותר')
+    await askToDelete()
     fireEvent.click(await screen.findByRole('button', { name: 'מחיקה' }))
 
     await waitFor(() => expect(toasts()).toContain('הפעולה לא הצליחה'))
@@ -550,7 +558,7 @@ describe('editing a title', () => {
     renderAt('/tabs/home/movie')
 
     fireEvent.click(await screen.findByRole('button', { name: /Gone/ }))
-    await pressButton('מחיקת הכותר')
+    await askToDelete()
 
     expect(await db.entries.count()).toBe(1)
 
