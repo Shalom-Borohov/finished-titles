@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import { Segmented, TextAreaField } from '../../components/formFields'
 import { SheetHeader } from '../../components/SheetHeader'
 import { useMessageToast } from '../../components/useMessageToast'
+import { useToday } from '../../components/useToday'
 import { COMMON_COPY } from '../../copy/common'
 import { STATUS_LABELS } from '../../copy/labels'
 import { useAllEntries } from '../../data/hooks'
@@ -28,7 +29,6 @@ import {
 import { HoursField } from './HoursField'
 import { MoreDetailsRow } from './MoreDetailsRow'
 import { usePickPrefill } from './usePickPrefill'
-import { useToday } from './useToday'
 import './entryForm.css'
 
 type EntryFormProps = {

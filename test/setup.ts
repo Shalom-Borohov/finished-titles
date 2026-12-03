@@ -4,6 +4,7 @@ import { setupIonicReact } from '@ionic/react'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach } from 'vitest'
 import { saveSeenVersion } from '../src/appUpdate/seenVersion'
+import { LAST_BACKUP_KEY } from '../src/data/lastBackup'
 
 configure({ defaultHidden: true })
 
@@ -53,6 +54,7 @@ setupIonicReact({ mode: 'ios' })
 
 beforeEach(() => {
   saveSeenVersion(__APP_VERSION__)
+  localStorage.removeItem(LAST_BACKUP_KEY)
 })
 
 afterEach(() => {

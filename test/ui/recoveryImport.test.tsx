@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { db } from '../../src/data/db'
+import { readLastBackup } from '../../src/data/lastBackup'
 import { chooseBackupFile } from '../helpers/backupFile'
 import { entry } from '../helpers/entries'
 import { openRecoveryScreen, prepareRecoveryScreen, soundEntry, untitledEntry } from '../helpers/recovery'
@@ -74,6 +75,7 @@ describe('importing a backup from the recovery screen', () => {
 
     await waitFor(() => expect(window.location.hash).toBe(''))
     expect(await db.entries.toArray()).toEqual([restoredEntry])
+    expect(readLastBackup()).toBe(BACKUP_EXPORTED_AT)
   })
 
   it('disables both buttons while the list is replaced, so it is written once', async () => {
