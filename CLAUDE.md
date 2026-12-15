@@ -23,7 +23,7 @@ Every PR that ships raises `version` in `package.json` (and the two root fields 
 
 - `docs/specs/2026-11-07-finished-titles-design.md`: numbered decisions. Add new behaviour there as a new numbered decision.
 - `PRODUCT.md`: product principles.
-- `DESIGN.md` and `.impeccable/`: the visual system, "Soft and light".
+- `DESIGN.md`: the visual system, "Soft and light".
 
 ## Architecture
 
